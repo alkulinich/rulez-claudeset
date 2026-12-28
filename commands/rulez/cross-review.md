@@ -17,6 +17,10 @@ Project guards (env to source, forbidden commands, owner decisions not to
 re-raise) go in `.claude/cross-review-guards.md`; they are appended to every
 peer prompt. Requires `tmux` and `codex` on PATH.
 
+The PR body must have a `## Acceptance criteria` heading with a checklist under
+it, however the PR was created. The verifier checks the PR against that list;
+`cross-review.sh verifier` refuses to launch when the heading is missing.
+
 Codex **desktop** can run durable watchers — use `/rulez:cycle` on both sides there.
 
 ## Instructions
@@ -36,6 +40,8 @@ Codex **desktop** can run durable watchers — use `/rulez:cycle` on both sides 
    > not say `Result: No findings.`, relaunch the Codex peer with
    > `~/.claude/skills/rulez-claudeset/scripts/cross-review.sh <peer-role> <n>`
    > (it replaces the previous `codex-<n>` session). Never relaunch after an idle tick.
+   > If the relaunch exits nonzero, stop watching and notify me with its error:
+   > no peer is running, so no reply will come.
 
 3. **Launch the peer now if it acts first** — i.e. `peer-role` is `verifier`:
    run `~/.claude/skills/rulez-claudeset/scripts/cross-review.sh verifier <n>`.

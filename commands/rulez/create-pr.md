@@ -38,9 +38,15 @@ thread sees only the proposed PR block, then runs the existing
                    chore/<slug>, docs/<slug>). Slug is kebab-case, ≤ 60 chars.
         - title:   conventional-commit style (feat: / fix: / chore: / docs: /
                    refactor:). Imperative mood. ≤ 70 chars.
-        - body:    two sections:
+        - body:    three sections:
                      ## Summary
                      - 1-3 bullets explaining the why and what.
+
+                     ## Acceptance criteria
+                     - [ ] checklist of observable outcomes that must be
+                           true for this PR to be correct. Outcomes, not
+                           test steps. If the change implements a GitHub
+                           issue that lists criteria, use those.
 
                      ## Test plan
                      - [ ] checklist of testing steps.
@@ -52,7 +58,7 @@ thread sees only the proposed PR block, then runs the existing
        "branch":              "feature/...",
        "base":                "main",
        "title":               "feat: ...",
-       "body":                "## Summary\n- ...\n\n## Test plan\n- [ ] ...",
+       "body":                "## Summary\n- ...\n\n## Acceptance criteria\n- [ ] ...\n\n## Test plan\n- [ ] ...",
        "files":               ["a.ts", "b.ts"],
        "lint_autofix_files":  ["a.ts"]
      }
@@ -116,6 +122,10 @@ thread sees only the proposed PR block, then runs the existing
   "## Summary
 - Added shared error constants
 - Improved logging context
+
+## Acceptance criteria
+- [ ] Every API error response uses a code from the shared constants
+- [ ] Error logs include the request ID
 
 ## Test plan
 - [ ] Run API tests

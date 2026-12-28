@@ -18,6 +18,16 @@ fi
 
 if [ -n "${CROSS_REVIEW_DRY_RUN:-}" ]; then printf '%s\n' "$prompt"; exit 0; fi
 
+# Without criteria the verifier posts nothing and the watcher waits for a
+# comment that never comes, so refuse here, before touching any live session.
+if [ "$1" = verifier ]; then
+  body="$(gh pr view "$PRNUM" --json body -q .body)"
+  if ! grep -qiE '^#{1,6}[[:space:]]+acceptance criteria:?[[:space:]]*$' <<<"$body"; then
+    echo "error: PR #$PRNUM has no \"## Acceptance criteria\" heading, so there is nothing to verify; peer not launched. Add the section to the PR body (gh pr edit $PRNUM), then rerun." >&2
+    exit 1
+  fi
+fi
+
 session="codex-$PRNUM"
 tmux kill-session -t "$session" 2>/dev/null || true
 # Prompt as an argv word, not send-keys: a multi-line paste needs Enter twice.
