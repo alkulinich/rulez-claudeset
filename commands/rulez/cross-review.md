@@ -3,8 +3,9 @@
 Run a PR review/fix cycle across two models when the peer is **Codex CLI**, which
 cannot run a durable watcher. Claude runs its role as a normal `/rulez:cycle`
 watcher; Codex runs the complementary role as one round per launch, detached in
-tmux session `codex-<N>`. Comment channels are unchanged, so the PR record looks
-like a normal two-watcher cycle.
+tmux session `codex-<N>` on a separate tmux server, `peers`, so a peer that runs
+`tmux kill-server` cannot take your own sessions with it. Comment channels are
+unchanged, so the PR record looks like a normal two-watcher cycle.
 
 ## Usage
 
@@ -52,4 +53,4 @@ Codex **desktop** can run durable watchers — use `/rulez:cycle` on both sides 
    run the protocol yourself.
 
 5. Tell the user: Claude's role/mode, the peer role, whether the peer was
-   launched, and `tmux attach -t codex-<n>` to watch it. Stop.
+   launched, and `tmux -L peers attach -t codex-<n>` to watch it. Stop.
