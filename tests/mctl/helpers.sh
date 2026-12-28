@@ -67,7 +67,7 @@ assert_file_absent() {
 }
 
 make_sandbox() {
-  SANDBOX="$(mktemp -d -t mctl-test.XXXXXX)"
+  SANDBOX="$(mktemp -d "$SANDBOX_ROOT/XXXXXX")"
   mkdir -p "$SANDBOX/bin" "$SANDBOX/home" "$SANDBOX/repo/docs/superpowers/specs"
   export HOME="$SANDBOX/home"
   export RULEZ_CLAUDESET_HOME="$SANDBOX/rulez home"

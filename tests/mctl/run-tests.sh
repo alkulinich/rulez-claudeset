@@ -10,6 +10,17 @@ DIR="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=helpers.sh
 source "$DIR/helpers.sh"
 
+# All sandboxes live here. Kept when a check fails, for debugging.
+SANDBOX_ROOT="$(mktemp -d -t mctl-test.XXXXXX)" || exit 1
+cleanup() {
+  if [ "$TESTS_FAILED" -eq 0 ]; then
+    rm -rf "$SANDBOX_ROOT"
+  else
+    printf 'sandboxes kept: %s\n' "$SANDBOX_ROOT"
+  fi
+}
+trap cleanup EXIT
+
 for f in "$DIR"/test-*.sh; do
   [ -f "$f" ] || continue
   # shellcheck disable=SC1090
