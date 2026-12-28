@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Launch one Codex CLI round of a PR cycle, detached in tmux session
-# codex-<owner>-<repo>-<N> on the separate tmux server `peers`; prints the attach
+# codex-<owner>/<repo>-<N> on the separate tmux server `peers`; prints the attach
 # command.
 # Usage: cross-review.sh <fixer|verifier> <PR>
 # Appends .claude/cross-review-guards.md (project env, forbidden commands,
@@ -34,9 +34,10 @@ if [ "$1" = verifier ]; then
   fi
 fi
 
-# PR numbers repeat across repos, and tmux rewrites `.` in session names.
+# PR numbers repeat across repos. tmux rewrites `.` in session names; `+` cannot
+# occur in a GitHub name, so web.api and web-api stay distinct.
 repo="$(gh repo view --json nameWithOwner -q .nameWithOwner)"
-session="codex-$(tr './' '--' <<<"$repo")-$PRNUM"
+session="codex-${repo//./+}-$PRNUM"
 # Own server: the peer inherits $TMUX, so a stray `tmux kill-server` in it must
 # not reach the user's sessions. Guards against accidents, not a sandbox.
 # `=` is an exact match; a bare name for PR 4 would also match PR 44.

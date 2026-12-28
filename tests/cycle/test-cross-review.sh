@@ -39,9 +39,9 @@ assert_cross_refused() {
 
 assert_cross_launched() {
   assert_eq "0" "$CR_RC" "$1: exit 0"
-  assert_contains "$CR_TMUX" "new-session -d -s codex-me-my-repo-40" "$1: session started"
+  assert_contains "$CR_TMUX" "new-session -d -s codex-me/my+repo-40" "$1: session started"
   assert_eq "" "$(grep -v '^-L peers ' <<<"$CR_TMUX")" "$1: every tmux call uses the peers server"
-  assert_contains "$CR_OUT" "tmux -L peers attach -t codex-me-my-repo-40" "$1: attach command printed"
+  assert_contains "$CR_OUT" "tmux -L peers attach -t codex-me/my+repo-40" "$1: attach command printed"
 }
 
 test_cross_verifier_without_heading_is_refused() {
@@ -104,9 +104,9 @@ test_cross_peer_kill_server_spares_default_server() {
   chmod +x "$dir/codex" "$dir/gh"
   (
     unset TMUX TMUX_PANE CROSS_REVIEW_DRY_RUN
-    export TMUX_TMPDIR="$dir" PATH="$dir:$PATH" FAKE_REPO=me/other
-    bash "$CROSS_REVIEW" fixer 40 >/dev/null
-    FAKE_REPO=me/repo
+    export TMUX_TMPDIR="$dir" PATH="$dir:$PATH" FAKE_REPO
+    for FAKE_REPO in me/web-api me-web/api; do bash "$CROSS_REVIEW" fixer 40 >/dev/null; done
+    FAKE_REPO=me/web.api
     tmux new-session -d -s mine sleep 60
     bash "$CROSS_REVIEW" fixer 40 >/dev/null
     tmux -L peers list-panes -a -F '#{session_name} #{pane_pid}' > "$dir/first"
@@ -120,8 +120,8 @@ test_cross_peer_kill_server_spares_default_server() {
     tmux kill-server 2>/dev/null
     tmux -L peers kill-server 2>/dev/null
   )
-  assert_eq "codex-me-other-40 codex-me-repo-40" "$(cut -d' ' -f1 "$dir/second" | sort | xargs)" "relaunch: one session per repo"
-  assert_eq "$(grep other "$dir/first")" "$(grep other "$dir/second")" "relaunch: same PR number in another repo untouched"
+  assert_eq "codex-me-web/api-40 codex-me/web+api-40 codex-me/web-api-40" "$(cut -d' ' -f1 "$dir/second" | LC_ALL=C sort | xargs)" "relaunch: one session per repo"
+  assert_eq "$(grep -v '+' "$dir/first")" "$(grep -v '+' "$dir/second")" "relaunch: same PR number in similarly named repos untouched"
   assert_eq "1" "$(cmp -s "$dir/first" "$dir/second"; echo $?)" "relaunch: old session replaced"
   assert_eq "" "$(cat "$dir/peers" 2>/dev/null)" "peer kill-server: peers server gone"
   assert_eq "mine" "$(cat "$dir/default")" "peer kill-server: default server alive"
