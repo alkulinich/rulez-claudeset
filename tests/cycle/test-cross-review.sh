@@ -12,6 +12,7 @@ run_cross() {
   cat > "$dir/gh" <<'FAKE'
 #!/usr/bin/env bash
 echo "$*" >> "$FAKE_DIR/gh.log"
+[ "$1" = repo ] && { echo "${FAKE_REPO:-me/my.repo}"; exit 0; }
 [ "$FAKE_GH_RC" -eq 0 ] || { echo "gh: no such PR" >&2; exit "$FAKE_GH_RC"; }
 printf '%s\n' "$FAKE_BODY"
 FAKE
@@ -38,9 +39,9 @@ assert_cross_refused() {
 
 assert_cross_launched() {
   assert_eq "0" "$CR_RC" "$1: exit 0"
-  assert_contains "$CR_TMUX" "new-session -d -s codex-40" "$1: session started"
+  assert_contains "$CR_TMUX" "new-session -d -s codex-me-my-repo-40" "$1: session started"
   assert_eq "" "$(grep -v '^-L peers ' <<<"$CR_TMUX")" "$1: every tmux call uses the peers server"
-  assert_contains "$CR_OUT" "tmux -L peers attach -t codex-40" "$1: attach command printed"
+  assert_contains "$CR_OUT" "tmux -L peers attach -t codex-me-my-repo-40" "$1: attach command printed"
 }
 
 test_cross_verifier_without_heading_is_refused() {
@@ -73,6 +74,13 @@ test_cross_verifier_heading_variants_launch() {
   assert_cross_launched "verifier/mixed case, h3, bold, colon"
 }
 
+test_cross_verifier_inline_markup_and_spacing_launch() {
+  run_cross verifier $'<h2 dir="auto">Acceptance   <strong>criteria</strong></h2>\n<hr>'
+  assert_cross_launched "verifier/bold word, extra spaces"
+  run_cross verifier $'<h2><a href="#x">Acceptance</a>\n<em>criteria</em> :</h2>'
+  assert_cross_launched "verifier/link, line break, spaced colon"
+}
+
 test_cross_verifier_gh_failure_does_not_launch() {
   run_cross verifier "" 4
   assert_eq "4" "$CR_RC" "verifier/gh failure: gh's exit code"
@@ -83,7 +91,7 @@ test_cross_verifier_gh_failure_does_not_launch() {
 test_cross_fixer_skips_the_check() {
   run_cross fixer "no heading"
   assert_cross_launched "fixer/no heading"
-  assert_eq "" "$CR_GH" "fixer: gh never called"
+  assert_not_contains "$CR_GH" "pulls/40" "fixer: PR body never read"
 }
 
 # Real tmux. TMUX is unset and TMUX_TMPDIR is private, so "default" here is a
@@ -92,10 +100,13 @@ test_cross_peer_kill_server_spares_default_server() {
   command -v tmux >/dev/null || { echo "  skip: no tmux"; return 0; }
   local dir; dir="$(mktemp -d)"
   printf '#!/usr/bin/env bash\nif [ -e "%s/kill" ]; then tmux kill-server; else sleep 60; fi\n' "$dir" > "$dir/codex"
-  chmod +x "$dir/codex"
+  printf '#!/usr/bin/env bash\necho "$FAKE_REPO"\n' > "$dir/gh"
+  chmod +x "$dir/codex" "$dir/gh"
   (
     unset TMUX TMUX_PANE CROSS_REVIEW_DRY_RUN
-    export TMUX_TMPDIR="$dir" PATH="$dir:$PATH"
+    export TMUX_TMPDIR="$dir" PATH="$dir:$PATH" FAKE_REPO=me/other
+    bash "$CROSS_REVIEW" fixer 40 >/dev/null
+    FAKE_REPO=me/repo
     tmux new-session -d -s mine sleep 60
     bash "$CROSS_REVIEW" fixer 40 >/dev/null
     tmux -L peers list-panes -a -F '#{session_name} #{pane_pid}' > "$dir/first"
@@ -109,7 +120,8 @@ test_cross_peer_kill_server_spares_default_server() {
     tmux kill-server 2>/dev/null
     tmux -L peers kill-server 2>/dev/null
   )
-  assert_eq "codex-40" "$(cut -d' ' -f1 "$dir/second")" "relaunch: one session"
+  assert_eq "codex-me-other-40 codex-me-repo-40" "$(cut -d' ' -f1 "$dir/second" | sort | xargs)" "relaunch: one session per repo"
+  assert_eq "$(grep other "$dir/first")" "$(grep other "$dir/second")" "relaunch: same PR number in another repo untouched"
   assert_eq "1" "$(cmp -s "$dir/first" "$dir/second"; echo $?)" "relaunch: old session replaced"
   assert_eq "" "$(cat "$dir/peers" 2>/dev/null)" "peer kill-server: peers server gone"
   assert_eq "mine" "$(cat "$dir/default")" "peer kill-server: default server alive"

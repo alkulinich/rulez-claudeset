@@ -2,6 +2,12 @@
 set -eu
 
 log="${MCTL_TEST_LOG_DIR:?}/tmux.log"
+# Every call must name mctl's own server; anything else fails unlogged.
+if [ "${1:-}" != -L ] || [ "${2:-}" != mctl ]; then
+  echo "stub-tmux: not on the mctl server: $*" >&2
+  exit 99
+fi
+shift 2
 printf 'tmux' >> "$log"
 for arg in "$@"; do
   printf ' [%s]' "$arg" >> "$log"
@@ -15,7 +21,7 @@ case "$cmd" in
     while [ "$#" -gt 0 ]; do
       case "$1" in
         -t)
-          target="$2"
+          target="${2#=}"
           shift 2
           ;;
         *)

@@ -51,7 +51,8 @@ test_dashboard_fzf_command_reloads_every_two_seconds() {
 
   assert_contains "$cmd" "ctrl-r:reload" "fzf has reload binding"
   assert_contains "$cmd" "sleep 2" "fzf refresh driver sleeps two seconds"
-  assert_contains "$cmd" "send-keys" "refresh driver asks tmux to trigger reload"
+  assert_contains "$cmd" "tmux -L mctl send-keys" "refresh driver asks tmux to trigger reload"
+  assert_contains "$cmd" "tmux -L mctl has-session" "refresh driver polls the mctl server"
   assert_contains "$cmd" "$RULEZ_CLAUDESET_HOME/mctl/dashboard-panes" "refresh driver reads persisted pane registry"
   assert_not_contains "$cmd" "mctl-dash:0.0" "refresh driver does not hardcode tmux pane index"
   assert_contains "$cmd" "--track" "fzf tracks the selected run across reloads"
