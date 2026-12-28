@@ -27,6 +27,7 @@ if [ -n "${CROSS_REVIEW_DRY_RUN:-}" ]; then printf '%s\n' "$prompt"; exit 0; fi
 # tags and runs of whitespace don't show, so drop them before matching.
 if [ "$1" = verifier ]; then
   body="$(gh api "repos/{owner}/{repo}/pulls/$PRNUM" -H 'Accept: application/vnd.github.html+json' -q .body_html)"
+  body="${body//$'\xc2\xa0'/ }"  # nonbreaking space, e.g. pasted from rich text
   body="$(tr -s '[:space:]' ' ' <<<"$body" | sed -E 's#</?([a-gi-z]|h[^1-6])[^>]*>##g' | tr -s ' ')"
   if ! grep -qiE '<h[1-6][^>]*> ?acceptance criteria ?:? ?</h[1-6]>' <<<"$body"; then
     echo "error: PR #$PRNUM has no \"## Acceptance criteria\" heading, so there is nothing to verify; peer not launched. Add the section to the PR body (gh pr edit $PRNUM), then rerun." >&2

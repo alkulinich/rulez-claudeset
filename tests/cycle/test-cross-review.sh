@@ -79,6 +79,8 @@ test_cross_verifier_inline_markup_and_spacing_launch() {
   assert_cross_launched "verifier/bold word, extra spaces"
   run_cross verifier $'<h2><a href="#x">Acceptance</a>\n<em>criteria</em> :</h2>'
   assert_cross_launched "verifier/link, line break, spaced colon"
+  run_cross verifier $'<h2>Acceptance\xc2\xa0criteria</h2>'
+  assert_cross_launched "verifier/nonbreaking space"
 }
 
 test_cross_verifier_gh_failure_does_not_launch() {
