@@ -7,6 +7,9 @@ TESTS_FAILED=${TESTS_FAILED:-0}
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$TESTS_DIR/../.." && pwd)"
 MCTL="$REPO_ROOT/scripts/mctl.sh"
+# Resolved once: looking it up per sandbox would find the previous sandbox's
+# link and build a chain, and lookups fail at random near Linux's 40-link limit.
+REAL_DIRNAME="$(command -v dirname)"
 
 assert_eq() {
   local expected="$1" actual="$2" msg="${3:-values not equal}"
@@ -76,7 +79,7 @@ make_sandbox() {
   cp "$TESTS_DIR/stub-script.sh" "$SANDBOX/bin/script"
   cp "$TESTS_DIR/stub-fzf.sh" "$SANDBOX/bin/fzf"
   chmod +x "$SANDBOX/bin/tmux" "$SANDBOX/bin/script" "$SANDBOX/bin/fzf"
-  ln -s "$(command -v dirname)" "$SANDBOX/bin/dirname"
+  ln -s "$REAL_DIRNAME" "$SANDBOX/bin/dirname"
 
   REPO="$SANDBOX/repo"
   git init -q -b main "$REPO"
