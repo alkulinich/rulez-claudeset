@@ -23,6 +23,12 @@ RULEZ_CLAUDESET_HOME="${RULEZ_CLAUDESET_HOME:-$HOME/.rulez-claudeset}"
 MCTL_HOME="$RULEZ_CLAUDESET_HOME/mctl"
 DASH_SESSION="mctl-dash"
 
+# Own tmux server: agents in unattended runs inherit $TMUX, so a stray
+# `tmux kill-server` in one must not reach the user's sessions.
+mtmux() {
+  tmux -L mctl "$@"
+}
+
 sanitize() {
   printf '%s' "$1" \
     | tr '[:upper:]' '[:lower:]' \
@@ -105,7 +111,7 @@ EOF
 
 ensure_new_run_slot() {
   local run_dir="$1" session="$2"
-  if tmux has-session -t "$session" 2>/dev/null; then
+  if mtmux has-session -t "=$session" 2>/dev/null; then
     die "session already exists: $session"
   fi
   if [ -e "$run_dir" ]; then
@@ -189,7 +195,7 @@ launch_run() {
   inner="$(build_inner_runner_command "$run_dir")"
   script_cmd="$(build_script_command "$inner" "$brief")"
   tmux_cmd="$script_cmd; printf '\n[mctl] run finished; press Enter to close this pane... '; read -r _"
-  tmux new-session -d -s "$session" "$tmux_cmd"
+  mtmux new-session -d -s "$session" "$tmux_cmd"
 }
 
 cmd_add() {
@@ -321,7 +327,7 @@ run_state() {
   local run_dir="$1" session="$2"
   if [ -f "$run_dir/exit" ]; then
     printf 'done\n'
-  elif tmux has-session -t "$session" 2>/dev/null; then
+  elif mtmux has-session -t "=$session" 2>/dev/null; then
     printf 'running\n'
   else
     printf 'lost\n'
@@ -432,7 +438,7 @@ build_fzf_command() {
   reload="ctrl-r:reload($list_cmd)"
   focus="focus:execute-silent($mctl_cmd __retarget {1})"
   panes_file="$(dashboard_panes_file)"
-  refresh_driver="while tmux has-session -t $(shell_quote "$DASH_SESSION") 2>/dev/null; do sleep 2; list_pane=\$(awk -F= '\$1 == \"list\" {print substr(\$0, length(\$1) + 2)}' $(shell_quote "$panes_file") 2>/dev/null || true); [ -n \"\$list_pane\" ] && tmux send-keys -t \"\$list_pane\" C-r; done >/dev/null 2>&1 &"
+  refresh_driver="while tmux -L mctl has-session -t $(shell_quote "$DASH_SESSION") 2>/dev/null; do sleep 2; list_pane=\$(awk -F= '\$1 == \"list\" {print substr(\$0, length(\$1) + 2)}' $(shell_quote "$panes_file") 2>/dev/null || true); [ -n \"\$list_pane\" ] && tmux -L mctl send-keys -t \"\$list_pane\" C-r; done >/dev/null 2>&1 &"
   start_bind="start:execute-silent($refresh_driver)+reload($list_cmd)"
   printf '%s | fzf --ansi --no-sort --disabled --track --id-nth 1 --bind %s --bind %s --bind %s --header %s' \
     "$list_cmd" \
@@ -449,15 +455,15 @@ cmd_retarget() {
   [ -d "$run_dir" ] || die "unknown run: $1"
   brief_pane="$(require_dashboard_pane_id brief)"
   details_pane="$(require_dashboard_pane_id details)"
-  tmux respawn-pane -k -t "$brief_pane" "$(build_brief_command "$run_dir")"
-  tmux respawn-pane -k -t "$details_pane" "$(build_details_command "$run_dir")"
+  mtmux respawn-pane -k -t "$brief_pane" "$(build_brief_command "$run_dir")"
+  mtmux respawn-pane -k -t "$details_pane" "$(build_details_command "$run_dir")"
 }
 
 cmd_dashboard() {
   require_cmd tmux
 
-  if tmux has-session -t "$DASH_SESSION" 2>/dev/null; then
-    tmux attach-session -t "$DASH_SESSION"
+  if mtmux has-session -t "$DASH_SESSION" 2>/dev/null; then
+    mtmux attach-session -t "$DASH_SESSION"
     return 0
   fi
 
@@ -475,12 +481,12 @@ cmd_dashboard() {
     details_cmd="$(build_empty_command)"
   fi
 
-  list_pane="$(tmux new-session -d -s "$DASH_SESSION" -P -F '#{pane_id}' "$left_cmd")"
-  brief_pane="$(tmux split-window -h -t "$list_pane" -P -F '#{pane_id}' "$brief_cmd")"
-  details_pane="$(tmux split-window -v -t "$brief_pane" -P -F '#{pane_id}' "$details_cmd")"
+  list_pane="$(mtmux new-session -d -s "$DASH_SESSION" -P -F '#{pane_id}' "$left_cmd")"
+  brief_pane="$(mtmux split-window -h -t "$list_pane" -P -F '#{pane_id}' "$brief_cmd")"
+  details_pane="$(mtmux split-window -v -t "$brief_pane" -P -F '#{pane_id}' "$details_cmd")"
   write_dashboard_panes "$list_pane" "$brief_pane" "$details_pane"
-  tmux select-layout -t "$DASH_SESSION" main-vertical
-  tmux attach-session -t "$DASH_SESSION"
+  mtmux select-layout -t "$DASH_SESSION" main-vertical
+  mtmux attach-session -t "$DASH_SESSION"
 }
 
 main() {

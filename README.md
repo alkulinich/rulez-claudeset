@@ -222,7 +222,8 @@ authenticated with an API key instead of ChatGPT.
 ### mctl mission control
 
 `mctl` launches unattended runs in detached tmux sessions and opens one dashboard
-for all active and completed runs:
+for all active and completed runs. They live on their own tmux server (`-L mctl`),
+so a run that calls `tmux kill-server` cannot take your sessions with it:
 
 ```bash
 mctl add spec2pr docs/superpowers/specs/feature-a.md
@@ -239,8 +240,8 @@ top right, and `spec2pr-watch.sh` details on the bottom right.
 Use tmux directly for operations not built into the first cut:
 
 ```bash
-tmux attach -t mctl-my-repo-feature-a
-tmux kill-session -t mctl-my-repo-feature-a
+tmux -L mctl attach -t mctl-my-repo-feature-a
+tmux -L mctl kill-session -t mctl-my-repo-feature-a
 ```
 
 Requires `tmux`, `script`, `fzf`, `codex`, `claude`, `gh`, `jq`, `git`; the PR reviewer also uses the **context7** MCP for up-to-date library docs when available. `bin/setup` warns if any of these (or context7) are missing — register context7 once: `claude mcp add --transport http --scope user context7 https://mcp.context7.com/mcp --header 'CONTEXT7_API_KEY: <key>'`.
